@@ -31,8 +31,10 @@ const AVATAR_PALETTE: { color: string; bg: string }[] = [
 ];
 
 /** Generates an "initial" avatar for a newly typed participant name — cycles through the brand
- * accent palette above by the participant's position (0-indexed) among newly added members. */
-export function generateAvatarForName(name: string, position: number): Avatar {
+ * accent palette above by the participant's position (0-indexed) among newly added members. Return
+ * type is narrowed to the "initial" branch (not the broader `Avatar` union) since that's always what
+ * this actually produces — lets call sites read `.bg`/`.letter`/`.color` straight off the result. */
+export function generateAvatarForName(name: string, position: number): Extract<Avatar, { type: "initial" }> {
   const { color, bg } = AVATAR_PALETTE[position % AVATAR_PALETTE.length];
   return { type: "initial", letter: name.trim().charAt(0).toUpperCase(), bg, color };
 }
