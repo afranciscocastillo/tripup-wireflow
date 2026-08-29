@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+:root {
+  /* Content (text) */
+  --content-high: #161e49;
+  --content-medium: rgba(22, 30, 73, 0.5);
+  --content-low: rgba(22, 30, 73, 0.2);
+  --content-oncolor: #ffffff;
+
+  /* Primary */
+  --primary: #6173d4;
+  --primary-50: rgba(97, 115, 212, 0.5);
+  --primary-20: rgba(97, 115, 212, 0.2);
+  --primary-15: rgba(97, 115, 212, 0.15);
+  --primary-tint: rgba(101, 126, 255, 0.1);
+
+  /* Surfaces / background */
+  --background: #ffffff;
+  --surface: #f0f0f3;
+  --surface-alt: rgba(216, 215, 218, 0.9);
+  --overlay: rgba(1, 0, 30, 0.25);
+  --border: rgba(22, 30, 73, 0.2);
+
+  /* Semantic */
+  --danger: #ff4410;
+  --danger-surface: rgba(255, 68, 16, 0.1);
+  --success: #4ccaa1;
+  --success-surface: #d9f5eb;
+  --warning: #ffd600;
+  --warning-surface: rgba(255, 214, 0, 0.1);
+  --highlight: #c50296;
+  --highlight-surface: rgba(197, 2, 150, 0.1);
+  --attention: #ff9b25;
+  --attention-surface: rgba(255, 155, 37, 0.1);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-alt: var(--surface-alt);
+  --color-overlay: var(--overlay);
+  --color-border: var(--border);
+
+  --color-content-high: var(--content-high);
+  --color-content-medium: var(--content-medium);
+  --color-content-low: var(--content-low);
+  --color-content-oncolor: var(--content-oncolor);
+
+  --color-primary: var(--primary);
+  --color-primary-50: var(--primary-50);
+  --color-primary-20: var(--primary-20);
+  --color-primary-15: var(--primary-15);
+  --color-primary-tint: var(--primary-tint);
+
+  --color-danger: var(--danger);
+  --color-danger-surface: var(--danger-surface);
+  --color-success: var(--success);
+  --color-success-surface: var(--success-surface);
+  --color-warning: var(--warning);
+  --color-warning-surface: var(--warning-surface);
+  --color-highlight: var(--highlight);
+  --color-highlight-surface: var(--highlight-surface);
+  --color-attention: var(--attention);
+  --color-attention-surface: var(--attention-surface);
+
+  --font-sans: var(--font-body);
+  --font-display: var(--font-body);
+  --font-manrope: var(--font-manrope);
+  --font-inter: var(--font-inter);
+
+  /* Typography scale (Zaindari: low=400, mid=500, high=500 — apply weight via font-medium) */
+  --text-low-xs: 0.75rem;
+  --text-low-xs--line-height: 1rem;
+  --text-low-s: 0.875rem;
+  --text-low-s--line-height: 1.25rem;
+  --text-low-m: 1rem;
+  --text-low-m--line-height: 1.5rem;
+  --text-low-l: 1.125rem;
+  --text-low-l--line-height: 1.75rem;
+
+  --text-mid-xs: 0.75rem;
+  --text-mid-xs--line-height: 1rem;
+  --text-mid-s: 0.875rem;
+  --text-mid-s--line-height: 1.25rem;
+  --text-mid-m: 1rem;
+  --text-mid-m--line-height: 1.5rem;
+  --text-mid-l: 1.125rem;
+  --text-mid-l--line-height: 1.75rem;
+
+  --text-high-s: 1.25rem;
+  --text-high-s--line-height: 1.75rem;
+  --text-high-m: 1.5rem;
+  --text-high-m--line-height: 2rem;
+  --text-high-l: 1.75rem;
+  --text-high-l--line-height: 2.25rem;
+  --text-high-xl: 2.25rem;
+  --text-high-xl--line-height: 2.75rem;
+
+  --shadow-m: 0px 4px 10px 0px rgba(0, 0, 0, 0.16);
+
+  /* Radius scale (from Components frame) */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-pill: 9999px;
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-content-high);
+}
