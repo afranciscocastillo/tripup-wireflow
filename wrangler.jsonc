@@ -1,0 +1,9 @@
+{
+  // Static site — no Worker script needed, just the static export's output directory.
+  // Matches the "tripup-wireflow" Worker project already created in the Cloudflare dashboard.
+  "name": "tripup-wireflow",
+  "compatibility_date": "2026-08-29",
+  "assets": {
+    "directory": "./out"
+  }
+}
