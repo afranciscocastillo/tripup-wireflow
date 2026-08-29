@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, Variants } from "framer-motion";
 import { PhoneFrame } from "@/components/prototype/PhoneFrame";
@@ -152,7 +152,18 @@ export default function ProtoLayout() {
         setNewlyInvitedMemberIds,
       }}
     >
-      <main className="min-h-screen w-full bg-surface flex items-center justify-center py-12 px-4">
+      <main
+        className="min-h-screen w-full bg-surface flex items-center justify-center py-12 px-4"
+        style={
+          {
+            // Shrinks the phone mockup (PhoneFrame.tsx) to fit real mobile viewports, which are
+            // almost always shorter (and often narrower) than its native 380×872 size — resolves to
+            // 1 (no-op) whenever the viewport is roomy, like this component's own desktop preview.
+            // The 96px/32px below must match this element's own py-12/px-4 padding.
+            "--phone-scale": "min(1, calc((100dvh - 96px) / 872px), calc((100dvw - 32px) / 380px))",
+          } as CSSProperties
+        }
+      >
         <div className="w-fit">
           <PhoneFrame>
             <AnimatePresence initial={false} custom={direction} mode="sync">

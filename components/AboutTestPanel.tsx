@@ -25,10 +25,14 @@ export function AboutTestPanel() {
 
   return (
     <>
+      {/* Hidden below `sm` (640px) — on a real mobile-width viewport the phone mockup itself takes
+          up nearly the full screen, and this fixed floating button (outside the mockup, positioned
+          against the real browser viewport) would sit on top of the prototype's own content instead
+          of floating clear of it, per user feedback. */}
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-6 right-6 z-30 rounded-[var(--radius-pill)] border-[1.5px] border-primary text-primary bg-background px-5 text-mid-m font-medium shadow-[var(--shadow-m)]"
+        className="hidden sm:block fixed bottom-6 right-6 z-30 rounded-[var(--radius-pill)] border-[1.5px] border-primary text-primary bg-background px-5 text-mid-m font-medium shadow-[var(--shadow-m)]"
         style={{ height: 48 }}
       >
         About this test
