@@ -203,32 +203,14 @@ export function castVote(itemId: string, memberId: string, optionIndex: number):
   item.poll.votes[memberId] = optionIndex;
 }
 
-/** Nudges the simulated vote of one non-organizer member so the poll never actually sits tied, per
- * user request ("no haya ningún empate"). Called after every vote (real or simulated) — if the current
- * leaders are tied, moves one non-Ari voter off a tied runner-up onto the first (lowest-index) leader,
- * repeating until decisive. Ari's own vote is never touched — only the simulated members' picks are
- * fair game for this nudge, since it's *their* simulated choice being resolved, not the organizer's. */
-export function breakTieIfAny(itemId: string): void {
-  const item = getItineraryItemById(itemId);
-  if (!item?.poll) return;
-  const poll = item.poll;
-  for (let guard = 0; guard < poll.options.length; guard++) {
-    const { tie, index: winner } = getPollWinner(poll);
-    if (!tie) return;
-    const counts = poll.options.map((_, i) => Object.values(poll.votes).filter((v) => v === i).length);
-    const max = Math.max(...counts);
-    const tiedRunnerUp = Object.entries(poll.votes).find(
-      ([memberId, optionIndex]) => memberId !== ME_ID && optionIndex !== winner && counts[optionIndex] === max
-    );
-    if (!tiedRunnerUp) return;
-    poll.votes[tiedRunnerUp[0]] = winner;
-  }
-}
-
 /** Re-derives a poll's `open`/`closing` status from its current votes — called after any vote change.
  * Moves to "closing" (starting the grace period) the moment every current member has voted with no
  * tie; drops back to "open" if a changed vote breaks that (e.g. the organizer switches their pick into
- * a tie) before the grace period has actually elapsed. Never touches an already-"closed" poll. */
+ * a tie) before the grace period has actually elapsed. Never touches an already-"closed" poll. A poll
+ * that stays `allVoted && tie` simply sits "open" with no path forward from voting alone — that's the
+ * real, designed "It's a tie" state `PollVotesSheet` shows a manual winner-picker for, not a bug to
+ * paper over (an earlier pass had a `breakTieIfAny` that silently nudged a simulated vote to avoid this
+ * ever happening; removed once a real UI for it existed). */
 export function recomputePollStatus(itemId: string): void {
   const item = getItineraryItemById(itemId);
   if (!item?.poll || item.poll.status === "closed") return;
@@ -244,10 +226,13 @@ export function recomputePollStatus(itemId: string): void {
   }
 }
 
-/** Closes a poll — either the grace period timing out, or the organizer tapping "End poll" early. The
- * winning option (first among ties, when forced closed without one) becomes the item's real title, so
- * from this point it's a normal itinerary event; `poll` stays on the item as a permanent record of its
- * origin (`status: "closed"`), which is what Edit activity checks for the "Completed" chip.
+/** Closes a poll — the grace period timing out, the organizer tapping "End poll" early, or confirming
+ * a winner from the manual tie-picker. `winnerIndex` lets that last case (`PollVotesSheet`'s "Confirm
+ * winner") pick which of the tied options actually won, since a plain forced-close has no organizer
+ * choice to go on and just falls back to `getPollWinner` (first among ties). The winning option becomes
+ * the item's real title, so from this point it's a normal itinerary event; `poll` stays on the item as
+ * a permanent record of its origin (`status: "closed"`), which is what Edit activity checks for the
+ * "Completed" chip.
  *
  * The emoji is picked from the poll *question* first, falling back to the winning option's own name
  * only if the question doesn't match any keyword. A poll's options are usually proper names (a
@@ -255,10 +240,11 @@ export function recomputePollStatus(itemId: string): void {
  * Moderna" would otherwise wrongly match the "sea" → 🏖️ keyword through its own name — while the
  * question almost always states the actual activity ("Where shall we go for dinner?" → 🍽️ via
  * "dinner"), same as how a manually-typed event's title picks its own emoji. */
-export function closePoll(itemId: string): void {
+export function closePoll(itemId: string, winnerIndex?: number): void {
   const item = getItineraryItemById(itemId);
   if (!item?.poll || item.poll.status === "closed") return;
-  const winningTitle = item.poll.options[getPollWinner(item.poll).index];
+  const index = winnerIndex ?? getPollWinner(item.poll).index;
+  const winningTitle = item.poll.options[index];
   const questionEmoji = pickEmojiForTitle(item.poll.question);
   item.title = winningTitle;
   item.emoji = questionEmoji !== "📍" ? questionEmoji : pickEmojiForTitle(winningTitle);
@@ -266,8 +252,15 @@ export function closePoll(itemId: string): void {
   item.poll.closesAt = undefined;
 }
 
-/** Groups, in first-seen order, so new groups (e.g. new dates) just work without touching UI code.
- * Within each group, items are sorted earliest-time-first; items with no time (not yet set) sort last. */
+// Every group label this prototype's data actually uses, oldest first — the itinerary reads
+// chronologically top-to-bottom (oldest day first, "Today" last), per user request, unlike the
+// Expenses tab's own groups, which are deliberately "Today"-first instead (most recent activity).
+// This is a fixed lookup rather than real date parsing since groups here are just relative-day labels,
+// not real dates; any label not in this list (shouldn't happen with the current data model) sorts last.
+const ITINERARY_GROUP_ORDER = ["2 days ago", "Yesterday", "Today"];
+
+/** Groups, oldest-first (see `ITINERARY_GROUP_ORDER`). Within each group, items are sorted
+ * earliest-time-first; items with no time (not yet set) sort last. */
 export function groupItineraryItems(items: ItineraryItem[]): { group: string; items: ItineraryItem[] }[] {
   const order: string[] = [];
   const byGroup = new Map<string, ItineraryItem[]>();
@@ -278,6 +271,11 @@ export function groupItineraryItems(items: ItineraryItem[]): { group: string; it
     }
     byGroup.get(item.group)!.push(item);
   }
+  order.sort((a, b) => {
+    const rankA = ITINERARY_GROUP_ORDER.indexOf(a);
+    const rankB = ITINERARY_GROUP_ORDER.indexOf(b);
+    return (rankA === -1 ? ITINERARY_GROUP_ORDER.length : rankA) - (rankB === -1 ? ITINERARY_GROUP_ORDER.length : rankB);
+  });
   return order.map((group) => ({
     group,
     items: [...byGroup.get(group)!].sort((a, b) => {

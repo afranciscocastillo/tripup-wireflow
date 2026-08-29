@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { StatusBar } from "../StatusBar";
 import { DetailHeader } from "../DetailHeader";
@@ -43,6 +43,13 @@ function ItineraryTab() {
   // directly (lib/trip.ts), so this tab needs its own re-render trigger to reflect that immediately
   // instead of waiting for an unrelated navigation to remount the screen.
   const [, forceRerender] = useState(0);
+  // Now that the itinerary reads oldest-first (Today last), Today would otherwise start scrolled out
+  // of view on a trip with much history — auto-scroll to it once, on mount, so reopening the tab still
+  // lands you on today by default, per user request.
+  const todayRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    todayRef.current?.scrollIntoView({ block: "start" });
+  }, []);
 
   function openItem(id: string) {
     setEditingItemId(id);
@@ -52,7 +59,7 @@ function ItineraryTab() {
   return (
     <>
       {groupItineraryItems(ITINERARY_ITEMS).map(({ group, items }) => (
-        <div key={group} className="flex flex-col items-start gap-3 w-[328px]">
+        <div key={group} ref={group === "Today" ? todayRef : undefined} className="flex flex-col items-start gap-3 w-[328px]">
           <SectionHeading label={group} />
           {items.map((item) =>
             item.poll && item.poll.status !== "closed" ? (
@@ -220,7 +227,7 @@ export function LisboaScreen() {
         {tab === "Balance" && <BalanceTab />}
       </div>
 
-      <FloatingActionButton top={770} onClick={() => navigate("/lisboa/add-event", "forward")} />
+      <FloatingActionButton onClick={() => navigate("/lisboa/add-event", "forward")} />
 
       <AnimatePresence>
         {showActionsSheet && (

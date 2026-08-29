@@ -121,7 +121,9 @@ export function HomeScreen() {
             breaking the symmetric top/bottom padding above. */}
         <div className="shrink-0 w-full" style={{ height: 56 }} aria-hidden="true" />
       </div>
-      <FloatingActionButton />
+      {/* 56 (Tab Bar height) + 16 (the same gap Lisboa's own tab-bar-less "+" now uses) — keeps this
+          screen's button floating clear of the Tab Bar below it. */}
+      <FloatingActionButton bottom={72} />
       <TabBar active="travells" />
     </div>
   );

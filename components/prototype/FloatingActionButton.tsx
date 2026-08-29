@@ -1,10 +1,12 @@
 export function FloatingActionButton({
   onClick,
-  top = 732,
+  bottom = 16,
 }: {
   onClick?: () => void;
-  /** Vertical offset from the top of the screen — varies per screen depending on whether a Tab Bar is present. */
-  top?: number;
+  /** Vertical offset from the bottom of the screen — 16px on a screen with no Tab Bar (per user
+   * request); a screen that has one (e.g. Home) passes the Tab Bar's own height plus that same 16px
+   * gap, so the button still floats free of it rather than overlapping. */
+  bottom?: number;
 }) {
   return (
     <button
@@ -14,7 +16,7 @@ export function FloatingActionButton({
       className="absolute flex items-center justify-center rounded-[100px] bg-primary"
       style={{
         left: "50%",
-        top,
+        bottom,
         transform: "translateX(-50%)",
         width: 48,
         height: 48,

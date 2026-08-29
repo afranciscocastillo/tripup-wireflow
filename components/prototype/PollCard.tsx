@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence } from "framer-motion";
-import { MEMBERS, ME_ID, breakTieIfAny, castVote, closePoll, recomputePollStatus, type ItineraryItem } from "@/lib/trip";
+import { MEMBERS, ME_ID, castVote, closePoll, recomputePollStatus, type ItineraryItem } from "@/lib/trip";
 import { AvatarStack } from "./AvatarStack";
 import { PollVotesSheet } from "./PollVotesSheet";
 
@@ -12,13 +12,17 @@ import { PollVotesSheet } from "./PollVotesSheet";
  * button also immediately casts a random vote for every other member who hasn't voted yet, per user
  * decision, so the "everyone's voted" flow (grace period, auto-close) is actually reachable and
  * demonstrable. The checked radio always reflects *my* (Ari's) own pick, never just "this option has
- * votes" — other members' votes only show up via that option's count and avatar stack. Per a later
- * request, the poll should never actually sit tied — `breakTieIfAny` nudges one simulated member's
- * vote after every change, so it always resolves to a single clear leader. "End poll" moved off this
+ * votes" — other members' votes only show up via that option's count and avatar stack. A genuine tie
+ * (once everyone's voted) is left as-is here — no auto-nudging — since `PollVotesSheet` now has a real
+ * "It's a tie" manual winner-picker for exactly that case. "End poll" moved off this
  * card and into `PollVotesSheet` (opened via "View votes") per a follow-up design discussion — it
  * doesn't scale to show every voter's avatar inline once a group gets big, and "End poll" itself is
  * an infrequent organizer-only action that's better placed next to the detail that informs it (who
- * hasn't voted yet) than taking up permanent space on every poll row in the list. */
+ * hasn't voted yet) than taking up permanent space on every poll row in the list. "View votes" itself
+ * was re-pulled straight from this node's real Figma component (via `get_design_context`, not a pasted
+ * brief) and corrected to match it exactly: a plain primary-colored text link under a thin divider —
+ * it had shipped as a filled pill button in an earlier pass, before this component set's real design
+ * was actually fetched. */
 export function PollCard({ item, onChange }: { item: ItineraryItem; onChange: () => void }) {
   const poll = item.poll!;
   const closed = poll.status === "closed";
@@ -45,7 +49,6 @@ export function PollCard({ item, onChange }: { item: ItineraryItem; onChange: ()
         castVote(item.id, m.id, Math.floor(Math.random() * poll.options.length));
       }
     });
-    breakTieIfAny(item.id);
     recomputePollStatus(item.id);
     onChange();
   }
@@ -147,22 +150,15 @@ export function PollCard({ item, onChange }: { item: ItineraryItem; onChange: ()
           })}
         </div>
 
-        {/* pt-4 (16px) on top of the parent's own 24px gap — the brief gives this block its own top
-            padding in addition to the Content frame's gap, so the button sits 40px below the last
-            option, not 24px. */}
-        <div className="flex flex-col items-start w-full pt-4">
+        <div className="flex flex-col items-center gap-3.5 w-full">
+          <div className="w-full border-t" style={{ borderColor: "var(--border)" }} />
           <button
             type="button"
             onClick={() => setShowVotes(true)}
-            className="flex items-center justify-center w-full rounded-[100px]"
-            style={{ height: 40, background: "var(--primary-tint)" }}
+            className="text-primary"
+            style={{ fontFamily: "var(--font-body)", fontWeight: 500, fontSize: 14, lineHeight: "20px", letterSpacing: "-0.14px" }}
           >
-            <span
-              className="text-primary"
-              style={{ fontFamily: "var(--font-manrope)", fontWeight: 600, fontSize: 14, lineHeight: "20px", letterSpacing: "-0.14px" }}
-            >
-              View votes
-            </span>
+            View votes
           </button>
         </div>
       </div>
