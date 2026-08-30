@@ -1,10 +1,10 @@
 import { Card } from "./Card";
 
-/** Top-of-Balance-tab summary card — tapping it opens the "Balance" detail sheet. Real content per a
+/** Top-of-Balance-tab summary card — tapping it opens the "Balance" screen. Real content per a
  * Figma brief for the "owe" state (💶 "You owe X / To Y"); the "owed" state's emoji (🧧) and phrasing
  * ("They owe X / {names}") come from a second brief covering that case. The "settled" state (no debt
  * either way) has its own copy here rather than reusing that second brief's tile verbatim — see
- * `BalanceDetailSheet.tsx`'s doc comment for why. */
+ * `BalanceScreen.tsx`'s doc comment for why. */
 export function BalanceSummaryCard({
   emoji,
   title,

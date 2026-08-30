@@ -38,7 +38,11 @@ import { useProtoRouter } from "@/lib/protoRouter";
  * `PollCard` in the Itinerary tab instead of a tappable row, so `item.poll` being set here always means
  * `status === "closed"` in practice. "Add an expense" now opens a real `AddExpenseSheet`, listing this
  * event's own expenses above it (`getExpensesForItineraryItem`) — same pattern as Event detail's own
- * Expenses card. */
+ * Expenses card. Items whose `type` is "stay" or "transport" (the flight and hotel-checkin seed items —
+ * per user request) skip this whole form and show "No design for this type of event yet." instead — its
+ * own copy, distinct from Add event's own Stay/Transport tabs ("No design for this tab yet."), per a
+ * follow-up correction. There's no real edit form built for those event types yet, and this screen's
+ * fields (Direction, a generic Title) don't actually apply to them. */
 export function EditActivityScreen() {
   const { editingItemId } = useProtoRouter();
   const item = editingItemId ? getItineraryItemById(editingItemId) : undefined;
@@ -64,6 +68,23 @@ export function EditActivityScreen() {
       <div className="relative flex flex-col items-start w-full h-full bg-surface">
         <StatusBar />
         <ModalHeader title="Edit activity" onClose={() => window.history.back()} />
+      </div>
+    );
+  }
+
+  if (item.type === "stay" || item.type === "transport") {
+    return (
+      <div className="relative flex flex-col items-start w-full h-full bg-surface">
+        <StatusBar />
+        <ModalHeader title="Edit activity" onClose={() => window.history.back()} />
+        <div className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center p-4 w-[360px]">
+          <p className="text-content-medium w-full text-center pt-8" style={{ fontFamily: "var(--font-body)", fontSize: 14 }}>
+            No design for this type of event yet.
+          </p>
+        </div>
+        <div className="absolute left-4 right-4" style={{ bottom: 24 }}>
+          <PrimaryButton disabled>Save</PrimaryButton>
+        </div>
       </div>
     );
   }

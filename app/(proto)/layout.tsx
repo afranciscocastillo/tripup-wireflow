@@ -8,20 +8,24 @@ import { AboutTestPanel } from "@/components/AboutTestPanel";
 import { HomeScreen } from "@/components/prototype/screens/HomeScreen";
 import { LisboaScreen } from "@/components/prototype/screens/LisboaScreen";
 import { AddEventScreen } from "@/components/prototype/screens/AddEventScreen";
+import { AddExpenseScreen } from "@/components/prototype/screens/AddExpenseScreen";
 import { EditActivityScreen } from "@/components/prototype/screens/EditActivityScreen";
 import { EventDetailScreen } from "@/components/prototype/screens/EventDetailScreen";
 import { EditGroupScreen } from "@/components/prototype/screens/EditGroupScreen";
 import { GroupReadyScreen } from "@/components/prototype/screens/GroupReadyScreen";
+import { BalanceScreen } from "@/components/prototype/screens/BalanceScreen";
 import { ProtoRouterContext, type LisboaTab, type NavDirection } from "@/lib/protoRouter";
 
 const SCREENS: Record<string, React.ComponentType> = {
   "/": HomeScreen,
   "/lisboa": LisboaScreen,
   "/lisboa/add-event": AddEventScreen,
+  "/lisboa/add-expense": AddExpenseScreen,
   "/lisboa/event-detail": EventDetailScreen,
   "/lisboa/edit-activity": EditActivityScreen,
   "/lisboa/edit-group": EditGroupScreen,
   "/lisboa/group-ready": GroupReadyScreen,
+  "/lisboa/balance-detail": BalanceScreen,
 };
 
 // Depth in the "base" (push) navigation stack — deeper screens always paint above shallower ones,
@@ -32,6 +36,7 @@ const SCREEN_DEPTH: Record<string, number> = {
   "/": 0,
   "/lisboa": 1,
   "/lisboa/event-detail": 2,
+  "/lisboa/balance-detail": 2,
 };
 
 type TransitionKind = "push" | "modal";
@@ -43,9 +48,13 @@ type TransitionKind = "push" | "modal";
 // back out of without losing their spot (e.g. editing).
 const SCREEN_TRANSITION: Record<string, TransitionKind> = {
   "/lisboa/add-event": "modal",
+  "/lisboa/add-expense": "modal",
   "/lisboa/edit-group": "modal",
   "/lisboa/edit-activity": "modal",
   "/lisboa/group-ready": "modal",
+  // Balance detail is deliberately NOT here (falls through to the "push" default) — per user request,
+  // it should slide in from the right like Event detail, not up from the bottom like the "+"/editing
+  // screens above.
 };
 
 // Where a modal-kind screen's "base" screen is, for the (rare) case of loading directly into a modal
@@ -53,6 +62,7 @@ const SCREEN_TRANSITION: Record<string, TransitionKind> = {
 // opening a modal never touches the base at all (see below), so this is purely a first-load fallback.
 const MODAL_PARENT: Record<string, string> = {
   "/lisboa/add-event": "/lisboa",
+  "/lisboa/add-expense": "/lisboa",
   "/lisboa/edit-group": "/lisboa",
   "/lisboa/edit-activity": "/lisboa/event-detail",
   "/lisboa/group-ready": "/lisboa",

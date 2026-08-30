@@ -1,10 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { AnimatePresence } from "framer-motion";
+import { useEffect } from "react";
 import { MEMBERS, ME_ID, castVote, closePoll, recomputePollStatus, type ItineraryItem } from "@/lib/trip";
 import { AvatarStack } from "./AvatarStack";
-import { PollVotesSheet } from "./PollVotesSheet";
 
 /** Interactive poll card shown in the Itinerary tab in place of a regular row while a poll-created
  * item is still open/closing (node 7133:75391, states "Votes=0/1/All"). Only the current user (Ari)
@@ -22,11 +20,24 @@ import { PollVotesSheet } from "./PollVotesSheet";
  * was re-pulled straight from this node's real Figma component (via `get_design_context`, not a pasted
  * brief) and corrected to match it exactly: a plain primary-colored text link under a thin divider —
  * it had shipped as a filled pill button in an earlier pass, before this component set's real design
- * was actually fetched. */
-export function PollCard({ item, onChange }: { item: ItineraryItem; onChange: () => void }) {
+ * was actually fetched. `PollVotesSheet` itself is no longer opened/rendered from in here — it moved up
+ * to be rendered directly from `ItineraryTab` (`LisboaScreen.tsx`), same level as every other sheet
+ * reached from a card tap, instead of nested inside this card itself. Nested this deep — inside an
+ * individual scrollable list row — its `position: absolute`
+ * escape-to-the-screen trick could get mis-measured/cropped by tooling that frames a component by its
+ * position in the React tree rather than its actual escaped CSS position; matching the same pattern
+ * every sibling sheet already uses sidesteps that entirely. */
+export function PollCard({
+  item,
+  onChange,
+  onViewVotes,
+}: {
+  item: ItineraryItem;
+  onChange: () => void;
+  onViewVotes: () => void;
+}) {
   const poll = item.poll!;
   const closed = poll.status === "closed";
-  const [showVotes, setShowVotes] = useState(false);
 
   // Schedules the actual auto-close once the grace period starts — a single one-shot timeout rather
   // than a per-second interval, since the card's copy is a static "closes in 1 min", not a countdown.
@@ -154,7 +165,7 @@ export function PollCard({ item, onChange }: { item: ItineraryItem; onChange: ()
           <div className="w-full border-t" style={{ borderColor: "var(--border)" }} />
           <button
             type="button"
-            onClick={() => setShowVotes(true)}
+            onClick={onViewVotes}
             className="text-primary"
             style={{ fontFamily: "var(--font-body)", fontWeight: 500, fontSize: 14, lineHeight: "20px", letterSpacing: "-0.14px" }}
           >
@@ -162,17 +173,6 @@ export function PollCard({ item, onChange }: { item: ItineraryItem; onChange: ()
           </button>
         </div>
       </div>
-
-      <AnimatePresence>
-        {showVotes && (
-          <PollVotesSheet
-            key="poll-votes"
-            item={item}
-            onClose={() => setShowVotes(false)}
-            onChanged={onChange}
-          />
-        )}
-      </AnimatePresence>
     </div>
   );
 }

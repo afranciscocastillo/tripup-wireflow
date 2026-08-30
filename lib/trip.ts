@@ -71,6 +71,14 @@ export type ItineraryItem = {
   group: string;
   note?: string;
   attachments?: Attachment[];
+  /** Which of Add event's three tabs this item came from — undefined/"activity" for anything typed
+   * through the (fully built) Activity tab, matching every seed item except the two below. Only "stay"
+   * and "transport" actually mean anything right now: Edit activity checks this to show a real "No
+   * design for this tab yet." message (matching Add event's own Stay/Transport tabs) instead of the
+   * Activity-shaped edit form for the flight and hotel-checkin items, since neither of those tabs has a
+   * real form built yet — showing the Activity form for them would silently let you "edit" fields
+   * (Direction, generic Title) that don't reflect what a real Stay/Transport edit screen would ask for. */
+  type?: "activity" | "stay" | "transport";
   /** Set when this item was created from Add event's Poll chip rather than typed in directly. While
    * `status` isn't "closed", the Itinerary tab renders this item as the interactive `PollCard` (voting
    * UI) instead of a regular list row — the item's own `title`/`emoji` are just the poll question until
@@ -107,6 +115,7 @@ export const ITINERARY_ITEMS: ItineraryItem[] = [
     locationFont: "montserrat",
     time: "08:45",
     group: "2 days ago",
+    type: "transport",
   },
   {
     id: "checkin-hotel",
@@ -116,6 +125,7 @@ export const ITINERARY_ITEMS: ItineraryItem[] = [
     locationFont: "montserrat",
     time: "15:00",
     group: "2 days ago",
+    type: "stay",
   },
 ];
 
@@ -179,9 +189,11 @@ export function addItineraryItem(item: Omit<ItineraryItem, "id">): ItineraryItem
   return newItem;
 }
 
-/** How long a poll's "closing" grace period lasts once every eligible voter has voted with no tie —
- * the copy on the poll card literally says "1 min", so this must stay 60s. */
-export const POLL_GRACE_PERIOD_MS = 60_000;
+/** How long a poll's "closing" grace period actually lasts once every eligible voter has voted with no
+ * tie. Deliberately shorter than what the poll card's own copy says ("Poll closes in 1 min.") — per
+ * user request, the real wait is 10s while the displayed text stays "1 min" (real Figma copy, left
+ * unchanged). */
+export const POLL_GRACE_PERIOD_MS = 10_000;
 
 type PollData = NonNullable<ItineraryItem["poll"]>;
 

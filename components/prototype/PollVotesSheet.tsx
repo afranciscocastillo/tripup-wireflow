@@ -8,11 +8,9 @@ import { MEMBERS, ME_ID, closePoll, getPollWinner, type Member, type ItineraryIt
 // PickerSheet, GroupActionsSheet), so this one eases in exactly the same way.
 const SHEET_TRANSITION = { duration: 0.42, ease: [0.22, 1, 0.36, 1] as const };
 
-/** One option's own bordered card — its title/count row (or, in tie mode, a radio button + title +
- * count), then a divided row per voter. Rebuilt to match the real Figma component (node 7181:90018,
- * "no tie"; node 7183:90828, "tie, choosing a winner") pulled via `get_design_context`: every option is
- * its own separate card, not one shared list the way this sheet first shipped — that combined-list
- * version predates ever fetching this component's real design. */
+/** One option's own bordered card (real Figma component, nodes 7181:90018 / 7181:90419 / 7183:90828,
+ * pulled via `get_design_context`) — a title/count row (or, in the tie-picker state, a radio button +
+ * title + count), then one divided row per voter. */
 function OptionCard({
   option,
   count,
@@ -36,7 +34,7 @@ function OptionCard({
     >
       <button
         type="button"
-        onClick={tieMode ? onSelect : undefined}
+        onClick={onSelect}
         disabled={!tieMode}
         className={`flex items-center gap-2 w-full py-3.5 text-left ${rowCount > 1 ? "border-b" : ""}`}
         style={rowCount > 1 ? { borderColor: "var(--border)" } : undefined}
@@ -94,23 +92,27 @@ function OptionCard({
 }
 
 /** "Poll votes" bottom sheet, opened from `PollCard`'s "View votes" — shows exactly who voted for
- * which option, per user request (following WhatsApp's "Poll votes" pattern), since the card's own
- * inline avatar stack per option doesn't scale once a group gets big. Rebuilt against this component's
- * real Figma component set (three states: no tie — node 7181:90018; tied — node 7181:90419; tied with
- * a winner being chosen — node 7183:90828 — all pulled via `get_design_context`, since the pasted brief
- * arrived with several collapsed/truncated sections). Every option is its own bordered card (not one
- * shared list, which is how this sheet first shipped before its real design was ever fetched), and the
- * question field has no "Question" label above it (the component's own heading is hidden).
+ * which option (WhatsApp's "Poll votes" pattern), since the card's own inline avatar stack per option
+ * doesn't scale once a group gets big. Real content pulled via Figma `get_design_context` across this
+ * component's three states: no tie (node 7181:90018), tied (7181:90419), and tied with a winner being
+ * picked (7183:90828).
+ *
+ * Structurally this is `CreatePollSheet.tsx`, copied as the starting template rather than written
+ * independently — same outer shell (`absolute inset-0` scrim + a `height: 800`, `position: relative`
+ * sheet), same un-scrolled content flow, same `position: absolute` footer button pinned to the sheet's
+ * own bottom. Rebuilt from scratch per user request after this component's own earlier, independently-
+ * written version kept reading as broken in review even though its structure checked out — starting
+ * from the one sheet in this app confirmed to look right removes any chance of a subtle divergence
+ * between the two that a side-by-side code read wasn't catching.
  *
  * **Tie-breaking**: once every member has voted and the leaders are tied, voting alone can never
- * resolve it — `recomputePollStatus` (lib/trip.ts) just leaves the poll "open" in that state instead of
- * reaching "closing". This sheet is where that gets resolved: the subtitle and per-option radio buttons
- * only appear in exactly that stuck state, defaulting the selection to the first tied leader
- * (`getPollWinner`), and the footer swaps from "End poll" to "Confirm winner" — which closes the poll
- * with whichever option the organizer actually picked (`closePoll(id, index)`), not just the default.
- * An earlier pass had a `breakTieIfAny` that silently nudged a simulated vote so a real tie could never
- * actually happen; removed now that there's a real, designed way to resolve one. One correction from
- * the brief's own literal text, disclosed rather than replicated: "keep tje trip moving" → "the". */
+ * resolve it — `recomputePollStatus` (lib/trip.ts) leaves the poll "open" in that state rather than
+ * ever reaching "closing". This sheet is where that gets resolved: the subtitle and per-option radio
+ * buttons only appear in exactly that stuck state, defaulting the selection to the first tied leader
+ * (`getPollWinner`), and the footer swaps from "End poll" to "Confirm winner" — closing the poll with
+ * whichever option the organizer actually picked (`closePoll(id, index)`), not just the default. One
+ * correction from the brief's own literal text, disclosed rather than replicated: "keep tje trip
+ * moving" → "the". */
 export function PollVotesSheet({
   item,
   onClose,
@@ -151,7 +153,7 @@ export function PollVotesSheet({
         transition={SHEET_TRANSITION}
       />
       <motion.div
-        className="relative flex flex-col items-start gap-4 w-full bg-background overflow-hidden"
+        className="relative shrink-0 flex flex-col items-start gap-4 w-full bg-background overflow-hidden"
         initial={{ y: "100%" }}
         animate={{ y: 0 }}
         exit={{ y: "100%" }}
@@ -170,7 +172,13 @@ export function PollVotesSheet({
           <div className="opacity-0 shrink-0" style={{ width: 36, height: 36 }} aria-hidden="true" />
           <p
             className="text-content-high text-center"
-            style={{ fontFamily: "var(--font-body)", fontWeight: 500, fontSize: 16, lineHeight: "24px", letterSpacing: "-0.16px" }}
+            style={{
+              fontFamily: "var(--font-body)",
+              fontWeight: 500,
+              fontSize: 16,
+              lineHeight: "24px",
+              letterSpacing: "-0.16px",
+            }}
           >
             Poll votes
           </p>
@@ -186,28 +194,32 @@ export function PollVotesSheet({
           </button>
         </div>
 
-        <div className="flex-1 min-h-0 overflow-y-auto flex flex-col items-start gap-4 w-full">
-          <div
-            className="flex items-center w-full rounded-[12px] border px-4"
-            style={{ height: 48, borderColor: "var(--border)", background: "var(--background)" }}
+        <div
+          className="flex items-center w-full rounded-[12px] border px-4"
+          style={{
+            height: 48,
+            background: "var(--background)",
+            borderColor: "var(--border)",
+          }}
+        >
+          <span
+            className="text-content-high"
+            style={{ fontFamily: "var(--font-body)", fontWeight: 500, fontSize: 14 }}
           >
-            <span
-              className="text-content-high"
-              style={{ fontFamily: "var(--font-body)", fontWeight: 500, fontSize: 14, lineHeight: "20px", letterSpacing: "-0.14px" }}
-            >
-              {poll.question}
-            </span>
-          </div>
+            {poll.question}
+          </span>
+        </div>
 
-          {isStuckTie && (
-            <p
-              className="text-content-medium w-full"
-              style={{ fontFamily: "var(--font-body)", fontWeight: 500, fontSize: 12, lineHeight: "16px", letterSpacing: "-0.12px" }}
-            >
-              It&apos;s a tie. Choose a winner to keep the trip moving.
-            </p>
-          )}
+        {isStuckTie && (
+          <p
+            className="text-content-medium w-full"
+            style={{ fontFamily: "var(--font-body)", fontWeight: 500, fontSize: 12, lineHeight: "16px", letterSpacing: "-0.12px" }}
+          >
+            It&apos;s a tie. Choose a winner to keep the trip moving.
+          </p>
+        )}
 
+        <div className="flex flex-col items-start gap-3 w-full">
           {poll.options.map((option, index) => (
             <OptionCard
               key={index}
@@ -219,46 +231,31 @@ export function PollVotesSheet({
               onSelect={() => setSelectedWinner(index)}
             />
           ))}
-
-          {/* Reserves space so content can scroll clear of the floating footer button below — 72px is
-              the button's own height (48) plus its bottom offset (24), not just its height. */}
-          <div className="shrink-0 w-full" style={{ height: 72 }} aria-hidden="true" />
         </div>
 
-        {!closed &&
-          (isStuckTie ? (
-            <div className="absolute left-4 right-4" style={{ bottom: 24 }}>
-              <button
-                type="button"
-                onClick={handleConfirmWinner}
-                className="flex items-center justify-center w-full rounded-[100px]"
-                style={{ height: 48, background: "var(--primary-tint)" }}
+        {!closed && (
+          <div className="absolute left-4 right-4" style={{ bottom: 24 }}>
+            <button
+              type="button"
+              onClick={isStuckTie ? handleConfirmWinner : handleEndPoll}
+              className="flex items-center justify-center w-full rounded-[100px]"
+              style={{ height: 48, background: isStuckTie ? "var(--primary-tint)" : "var(--danger-surface)" }}
+            >
+              <span
+                style={{
+                  fontFamily: "var(--font-body)",
+                  fontWeight: 500,
+                  fontSize: 16,
+                  lineHeight: "24px",
+                  letterSpacing: "-0.16px",
+                  color: isStuckTie ? "var(--primary)" : "var(--danger)",
+                }}
               >
-                <span
-                  className="text-primary"
-                  style={{ fontFamily: "var(--font-body)", fontWeight: 500, fontSize: 16, lineHeight: "24px", letterSpacing: "-0.16px" }}
-                >
-                  Confirm winner
-                </span>
-              </button>
-            </div>
-          ) : (
-            <div className="absolute left-4 right-4" style={{ bottom: 24 }}>
-              <button
-                type="button"
-                onClick={handleEndPoll}
-                className="flex items-center justify-center w-full rounded-[100px]"
-                style={{ height: 48, background: "var(--danger-surface)" }}
-              >
-                <span
-                  className="text-danger"
-                  style={{ fontFamily: "var(--font-body)", fontWeight: 500, fontSize: 16, lineHeight: "24px", letterSpacing: "-0.16px" }}
-                >
-                  End poll
-                </span>
-              </button>
-            </div>
-          ))}
+                {isStuckTie ? "Confirm winner" : "End poll"}
+              </span>
+            </button>
+          </div>
+        )}
       </motion.div>
     </div>
   );

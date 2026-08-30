@@ -76,7 +76,7 @@ export function CreatePollSheet({
         transition={SHEET_TRANSITION}
       />
       <motion.div
-        className="relative flex flex-col items-start gap-4 w-full bg-background overflow-hidden"
+        className="relative shrink-0 flex flex-col items-start gap-4 w-full bg-background overflow-hidden"
         initial={{ y: "100%" }}
         animate={{ y: 0 }}
         exit={{ y: "100%" }}

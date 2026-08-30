@@ -12,10 +12,10 @@ import { Card as ListCard } from "../Card";
 import { ExpenseSummary } from "../ExpenseSummary";
 import { ExpenseItem } from "../ExpenseItem";
 import { BalanceSummaryCard } from "../BalanceSummaryCard";
-import { BalanceDetailSheet } from "../BalanceDetailSheet";
 import { BalanceItem } from "../BalanceItem";
 import { AvatarStack } from "../AvatarStack";
 import { PollCard } from "../PollCard";
+import { PollVotesSheet } from "../PollVotesSheet";
 import { FloatingActionButton } from "../FloatingActionButton";
 import { useProtoRouter, type LisboaTab } from "@/lib/protoRouter";
 import {
@@ -25,6 +25,7 @@ import {
   MEMBERS,
   formatCurrency,
   getExpenseDescription,
+  getItineraryItemById,
   getMemberById,
   getMemberShare,
   getNetBalances,
@@ -44,12 +45,38 @@ function ItineraryTab() {
   // instead of waiting for an unrelated navigation to remount the screen.
   const [, forceRerender] = useState(0);
   // Now that the itinerary reads oldest-first (Today last), Today would otherwise start scrolled out
-  // of view on a trip with much history — auto-scroll to it once, on mount, so reopening the tab still
-  // lands you on today by default, per user request.
+  // of view on a trip with much history — auto-scroll to it so reopening the tab still lands you on
+  // today by default, per user request. Scrolls the container to its true max scrollTop (not
+  // `todayRef.current.scrollIntoView({ block: "start" })`, which aligns Today's *top* edge to the
+  // viewport and ignores whatever sits below it) — Today is always the last group now, so this lands on
+  // exactly the same place. A ResizeObserver (not a `[rerenderTick, ITINERARY_ITEMS.length]`-dependency
+  // effect, tried first) so it re-settles the scroll position whenever the group's box actually changes
+  // size, for any reason — a vote/close/new item, a font swap, anything — not just the specific React
+  // state changes an earlier version knew to list as deps.
   const todayRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    todayRef.current?.scrollIntoView({ block: "start" });
+    const group = todayRef.current;
+    const container = group?.parentElement ?? null;
+    if (!group || !container) return;
+    let raf = 0;
+    const scrollToBottom = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        container.scrollTop = container.scrollHeight;
+      });
+    };
+    const observer = new ResizeObserver(scrollToBottom);
+    observer.observe(group);
+    return () => {
+      cancelAnimationFrame(raf);
+      observer.disconnect();
+    };
   }, []);
+  // Which poll's "View votes" sheet is open, if any — lives here (not inside PollCard) so the sheet
+  // renders at the same tree level as every other sheet reached from a card tap, rather than nested
+  // inside an individual list row.
+  const [viewingVotesItemId, setViewingVotesItemId] = useState<string | null>(null);
+  const viewingVotesItem = viewingVotesItemId ? getItineraryItemById(viewingVotesItemId) : undefined;
 
   function openItem(id: string) {
     setEditingItemId(id);
@@ -63,7 +90,12 @@ function ItineraryTab() {
           <SectionHeading label={group} />
           {items.map((item) =>
             item.poll && item.poll.status !== "closed" ? (
-              <PollCard key={item.id} item={item} onChange={() => forceRerender((n) => n + 1)} />
+              <PollCard
+                key={item.id}
+                item={item}
+                onChange={() => forceRerender((n) => n + 1)}
+                onViewVotes={() => setViewingVotesItemId(item.id)}
+              />
             ) : (
               <ListCard key={item.id} onClick={() => openItem(item.id)}>
                 <ListItem
@@ -78,6 +110,17 @@ function ItineraryTab() {
           )}
         </div>
       ))}
+
+      <AnimatePresence>
+        {viewingVotesItem && (
+          <PollVotesSheet
+            key="poll-votes"
+            item={viewingVotesItem}
+            onClose={() => setViewingVotesItemId(null)}
+            onChanged={() => forceRerender((n) => n + 1)}
+          />
+        )}
+      </AnimatePresence>
     </>
   );
 }
@@ -111,10 +154,7 @@ function ExpensesTab() {
 }
 
 function BalanceTab() {
-  // getNetBalances/simplifyDebts read the live EXPENSES array directly, so this tick just forces a
-  // re-render after settling a debt from the detail sheet — same pattern as ItineraryTab.
-  const [, forceRerender] = useState(0);
-  const [showDetail, setShowDetail] = useState(false);
+  const { navigate } = useProtoRouter();
   const balances = getNetBalances(EXPENSES, MEMBERS);
   const settlements = simplifyDebts(balances);
   const oweEntries = settlements.filter((s) => s.from === ME_ID);
@@ -135,18 +175,8 @@ function BalanceTab() {
   return (
     <>
       <div className="flex flex-col items-start w-[328px]">
-        <BalanceSummaryCard {...summary} onClick={() => setShowDetail(true)} />
+        <BalanceSummaryCard {...summary} onClick={() => navigate("/lisboa/balance-detail", "forward")} />
       </div>
-
-      <AnimatePresence>
-        {showDetail && (
-          <BalanceDetailSheet
-            key="balance-detail"
-            onChanged={() => forceRerender((n) => n + 1)}
-            onClose={() => setShowDetail(false)}
-          />
-        )}
-      </AnimatePresence>
 
       <div className="flex flex-col items-start gap-3 w-[328px]">
         <SectionHeading label="Balances" />
@@ -220,14 +250,30 @@ export function LisboaScreen() {
           overflow-y-auto container, and unlike Figma's flat canvas, a browser DOES clip a child's
           drop-shadow/box-shadow at a scrolling ancestor's edge. Without this, the first card's
           shadow gets cut off. The 8px moved here is subtracted from the block above (py-6 → pt-6
-          pb-4) so the total visual gap between the tabs and the first heading is unchanged. */}
-      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center gap-6 pt-2 pb-4 px-4 w-[360px]">
+          pb-4) so the total visual gap between the tabs and the first heading is unchanged.
+          No pb-20 here (tried first, and the actual cause of a long-running "+"-button-overlap bug
+          report): `padding-bottom` on a `flex-col overflow-y-auto` container that itself sizes via
+          `flex-1 min-h-0` doesn't reliably count toward `scrollHeight` in every browser — verified live
+          via an on-screen readout of `getComputedStyle(...).paddingBottom` (correctly `80px`) next to
+          the real measured gap between the last card and the container's bottom edge (only ~6px, not
+          80). A real spacer element below (`height: 80` div, the same pattern this app's own Add Event
+          form already uses ahead of ITS fixed-position footer button) sidesteps that engine quirk
+          entirely, since an actual DOM node's height is unambiguous. */}
+      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center gap-6 pt-2 px-4 w-[360px]">
         {tab === "Itinerary" && <ItineraryTab />}
         {tab === "Expenses" && <ExpensesTab />}
         {tab === "Balance" && <BalanceTab />}
+        <div className="shrink-0 w-full" style={{ height: 80 }} aria-hidden="true" />
       </div>
 
-      <FloatingActionButton onClick={() => navigate("/lisboa/add-event", "forward")} />
+      {/* Only Balance has nothing for "+" to add (hidden entirely, per user request) — Itinerary opens
+          Add event, and Expenses opens the standalone Add expense screen (per a follow-up request that
+          reversed the earlier "inert on Expenses" call). */}
+      {tab !== "Balance" && (
+        <FloatingActionButton
+          onClick={() => navigate(tab === "Expenses" ? "/lisboa/add-expense" : "/lisboa/add-event", "forward")}
+        />
+      )}
 
       <AnimatePresence>
         {showActionsSheet && (
