@@ -13,7 +13,7 @@ function memberLabel(id: string): string {
   return `${member.name}${member.isMe ? " (me)" : ""}`;
 }
 
-/** One pairwise debt row — the tinted gray "Events" card from the Figma reference, reused identically
+/** One pairwise debt row — the white "Events" card from the Figma reference, reused identically
  * for both the current user's own settlement and every "Others" entry (only the wording context
  * differs, driven by the section heading above it). "Make a transfer" (was "It's paid!", per user
  * feedback via Page Feedback) opens `SettleUpSheet` to pick a payment method and confirm, rather than
@@ -25,7 +25,7 @@ function memberLabel(id: string): string {
  * not-yet-specified actions (Edit group's Coin field, etc). */
 function SettlementRow({ settlement, onSettleUp }: { settlement: Settlement; onSettleUp: () => void }) {
   return (
-    <div className="flex flex-col items-center gap-4 w-full rounded-[12px] p-4" style={{ background: "rgba(240,240,243,0.7)" }}>
+    <div className="flex flex-col items-center gap-4 w-full rounded-[12px] p-4" style={{ background: "var(--background)" }}>
       <div className="flex flex-col items-center gap-1">
         <div className="flex items-end gap-0.5">
           <span style={{ fontFamily: "var(--font-body)", fontWeight: 500, fontSize: 16, lineHeight: "24px", color: "#161e49" }}>
@@ -93,7 +93,15 @@ function SettlementRow({ settlement, onSettleUp }: { settlement: Settlement; onS
  * while this is open (the router only keeps one base screen mounted at a time) and remounts fresh on
  * the way back, recomputing balances from `EXPENSES` on its own — no callback needed for that. This
  * screen still needs its own re-render trigger for while it's open, though, since settling a debt here
- * doesn't implicitly refresh anything but this screen's own tree. */
+ * doesn't implicitly refresh anything but this screen's own tree.
+ *
+ * Root uses `bg-surface` (gray, matching every other screen in this app), not `bg-background`
+ * (white) — a real color bug caught via a fresh, fully-annotated design brief for this exact frame
+ * (node 865:12548): the brief's own Frame background is `#f0f0f3` with each settlement row an
+ * explicit `bg:#ffffff` "Events" card on top of it, i.e. the same "white card on a gray page" pattern
+ * every other screen already uses — this screen had it backwards (a white page with translucent
+ * gray-tinted cards, inherited from `bg-background` never being revisited after this became a real
+ * screen instead of a sheet). Fixed both: the root and `SettlementRow`'s own card background. */
 export function BalanceScreen() {
   const [, forceRerender] = useState(0);
   // Which settlement "Settle up" is currently open for, if any — holds the `Settlement` object itself
@@ -108,11 +116,11 @@ export function BalanceScreen() {
   const state: "owe" | "owed" | "settled" = myNet < -0.005 ? "owe" : myNet > 0.005 ? "owed" : "settled";
 
   const pillAmount = state === "owe" ? formatCurrency(myNet) : state === "owed" ? `+${formatCurrency(myNet)}` : formatCurrency(0);
-  const pillBg = state === "owe" ? "rgba(255,68,16,0.1)" : state === "owed" ? "#d9f5eb" : "rgba(240,240,243,0.7)";
+  const pillBg = state === "owe" ? "rgba(255,68,16,0.1)" : state === "owed" ? "#d9f5eb" : "var(--background)";
   const pillColor = state === "owe" ? "#ff4410" : state === "owed" ? "#29a37b" : "#161e49";
 
   return (
-    <div className="relative flex flex-col items-center w-full h-full bg-background">
+    <div className="relative flex flex-col items-center w-full h-full bg-surface">
       <StatusBar />
       <ModalHeader title="Balance" onClose={() => window.history.back()} />
 

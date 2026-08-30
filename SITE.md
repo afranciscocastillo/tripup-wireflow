@@ -376,4 +376,8 @@ Do not reintroduce `AnimatePresence` wrapping Next's own `{children}` — that w
 
 ---
 
+- 2026-08-31: Fixed a real color bug on the Balance screen, caught by a fresh, fully-annotated design brief for this exact frame (node 865:12548, "Lisboa-Balance"). The brief's Frame background is `#f0f0f3` (gray) with each settlement row an explicit `bg:#ffffff` "Events" card on top — the same "white card on a gray page" pattern every other screen in this app already uses. `BalanceScreen` had it backwards: `bg-background` (white) root with `SettlementRow`'s own card at a translucent gray tint (`rgba(240,240,243,0.7)`), inherited from before this became a real screen (as a bottom sheet, `bg-background` was correct) and never revisited. Fixed both: root is now `bg-surface`, and the settlement row card is `var(--background)` (solid white) — also updated the settled-state pill background to match (it was the same stale gray tint, which would have gone nearly invisible against the corrected gray page). Verified live: root and row card colors both confirmed via the live DOM, no console errors.
+
+---
+
 *This file is your site's source of truth. Claude updates it after every change.*
