@@ -380,4 +380,8 @@ Do not reintroduce `AnimatePresence` wrapping Next's own `{children}` — that w
 
 ---
 
+- 2026-08-31: Updated the Balance tab's settled-state summary card copy per a real Figma reference (node 809:64861), replacing the earlier placeholder text. Was 🎉 "You're all settled" (no subtitle) — now ✅ "Everything's fine!" / "You don't need to balance", matching the brief exactly (`LisboaScreen.tsx`'s `BalanceTab`). No component changes needed — `BalanceSummaryCard` already renders any emoji/title/subtitle combination, this only changed the settled-state data it's given. Verified live: settled Ari's outstanding debt via the Balance screen's "Make a transfer" flow, confirmed the tab's own card re-rendered with the new copy and check icon, no console errors.
+
+---
+
 *This file is your site's source of truth. Claude updates it after every change.*

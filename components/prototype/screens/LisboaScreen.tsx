@@ -169,7 +169,7 @@ function BalanceTab() {
     const names = owedEntries.map((s) => getMemberById(s.from)?.name).filter(Boolean).join(", ");
     summary = { emoji: "🧧", title: `They owe ${formatCurrency(myNet)}`, subtitle: names };
   } else {
-    summary = { emoji: "🎉", title: "You're all settled" };
+    summary = { emoji: "✅", title: "Everything's fine!", subtitle: "You don't need to balance" };
   }
 
   return (
